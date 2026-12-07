@@ -1,0 +1,45 @@
+name: Feature Branch
+on:
+  pull_request:
+    branches: ["main"]
+    types: [opened, synchronize, reopened, closed, labeled, unlabeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  deployments: write
+  pull-requests: write
+  contents: read
+jobs:
+  changed_lambdas:
+    runs-on: ubuntu-latest
+    outputs:
+      fns: ${{ steps.lambdas.outputs.fns }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find lambdas with code changes
+        id: lambdas
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/workflows/scripts/python/find_lambda_fns.py >> "$GITHUB_OUTPUT"
+
+  do:
+    if: github.event.action != 'closed' && needs.changed_lambdas.outputs.fns != '[]'
+    needs: [changed_lambdas]
+    uses: ./.github/workflows/workflow-cd-lambda-preview.yml
+    strategy:
+      matrix:
+        fn: ${{ fromJson(needs.changed_lambdas.outputs.fns) }}
+    with:
+      function: ${{ matrix.fn }}
+      version: ${{ github.event.pull_request.head.sha }}
+      ref: ${{ github.event.pull_request.head.sha }}
+    secrets:
+      infra-read-token: ${{ secrets.PRIVATE_CONFIG_READ_ACCESS }}

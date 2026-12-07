@@ -1,0 +1,35 @@
+[project]
+name = "across-lambdas"
+authors = [{ name = "Nitzan  N. Frock", email = "nitzan.n.frock@nasa.gov" }]
+description = "The ACROSS lambdas source code."
+dynamic = ["version"]
+maintainers = [
+  { name = "Nitzan  N. Frock", email = "nitzan.n.frock@nasa.gov" },
+  { name = "Craig Pellegrino", email = "craig.m.pellegrino@nasa.gov" },
+]
+requires-python = "==3.13.*"
+
+[dependency-groups]
+dev = [
+  { include-group = "types" },
+  { include-group = "lint" },
+  { include-group = "test" },
+  { include-group = "lambda" },
+]
+types = ["mypy", "boto3-stubs[s3]"]
+lint = ["pre-commit", "ruff >=0.17.2"]
+test = ["pytest >=9.1.1", "pytest-asyncio >=1.4.0", "pytest-cov"]
+# Workspace members are installed editable so tests and mypy resolve them
+# without listing source paths. boto3 is provided by the Lambda runtime.
+lambda = ["ingest-kafka-common", "kafka-alerts", "boto3"]
+
+[tool.uv.workspace]
+members = ["lambda/common/*/*", "lambda/functions/*/*"]
+
+[tool.uv.sources]
+ingest-kafka-common = { workspace = true }
+kafka-alerts = { workspace = true }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["lambda"]

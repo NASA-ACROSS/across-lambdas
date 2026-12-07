@@ -1,0 +1,18 @@
+name: Atmos Setup
+description: Installs OpenTofu (version pinned by the infrastructure repo) and Atmos
+
+inputs:
+  infra-path:
+    description: Path to the across-infrastructure checkout that contains .opentofu-version
+    required: false
+    default: across-infrastructure
+
+runs:
+  using: composite
+  steps:
+    - uses: opentofu/setup-opentofu@v1
+      with:
+        tofu_version_file: ${{ inputs.infra-path }}/.opentofu-version
+
+    - name: Setup atmos
+      uses: cloudposse/github-action-setup-atmos@v3

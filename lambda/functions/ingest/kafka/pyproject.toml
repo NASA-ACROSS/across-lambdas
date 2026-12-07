@@ -1,0 +1,13 @@
+[project]
+name = "kafka-alerts"
+version = "0.0.0"
+description = "Writes GCN Kafka records to the broker alerts bucket."
+requires-python = "==3.13.*"
+dependencies = ["ingest-kafka-common", "aws_lambda_powertools"]
+
+[build-system]
+requires = ["uv_build>=0.8.7,<0.9"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "across_lambdas.ingest.kafka"
