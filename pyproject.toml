@@ -21,14 +21,14 @@ lint = ["pre-commit", "ruff >=0.17.2"]
 test = ["pytest >=9.1.1", "pytest-asyncio >=1.4.0", "pytest-cov"]
 # Workspace members are installed editable so tests and mypy resolve them
 # without listing source paths. boto3 is provided by the Lambda runtime.
-lambda = ["ingest-kafka-common", "kafka-alerts", "boto3"]
+lambda = ["ingest-kafka-common", "ingest-kafka", "boto3"]
 
 [tool.uv.workspace]
 members = ["lambda/common/*/*", "lambda/functions/*/*"]
 
 [tool.uv.sources]
 ingest-kafka-common = { workspace = true }
-kafka-alerts = { workspace = true }
+ingest-kafka = { workspace = true }
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

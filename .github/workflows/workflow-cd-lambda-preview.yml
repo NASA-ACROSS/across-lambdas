@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       function:
-        description: Lambda short name, used as the make FUNCTION and the atmos lambda/<function> instance (e.g. kafka-alerts)
+        description: Lambda short name, used as the make FUNCTION and the atmos lambda/<function> instance (e.g. ingest-kafka)
         required: true
         type: string
       version:

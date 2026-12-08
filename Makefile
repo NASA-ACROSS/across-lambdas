@@ -20,7 +20,7 @@ LAMBDA_PKG_SRC = $(wildcard lambda/*/*/*/src)
 LAMBDA_TEST_DIRS = $(wildcard lambda/*/*/*/tests)
 LAMBDA_BUILD_DIR = dist/lambda/.build-$(FUNCTION)
 LAMBDA_ZIP = dist/lambda/$(FUNCTION).zip
-LAMBDA_FUNCTIONS = kafka-alerts
+LAMBDA_FUNCTIONS = ingest-kafka
 
 # Detect installed tools
 IS_UV_INSTALLED := $(shell command -v uv || echo "")
@@ -109,15 +109,6 @@ install_hooks: ## Install 'pre-commit' git hooks, only for local.
 		echo "Not a git repository. Skipping pre-commit hooks installation."; \
 	fi
 
-lock: check_env venv ## Create or update the lockfile
-	@echo "Updating lockfile...";
-	@for env in $(BUILD_ENVS); do \
-		in_file=$(REQ_DIR)/$$env.in; \
-		out_file=$(REQ_DIR)/$$env.txt; \
-		echo "Compiling $$in_file -> $$out_file"; \
-		uv pip compile $$in_file -o $$out_file --quiet; \
-	done
-
 venv_dir:	### Create the venv dir if it DNE
 	@mkdir -p $(VENV_DIR)
 
@@ -161,7 +152,7 @@ types: ## Run type checks
 	@MYPYPATH=$$(echo $(LAMBDA_PKG_SRC) | tr ' ' ':') $(VENV_BIN)/mypy --explicit-package-bases $(LAMBDA_PKG_SRC:%=%/across_lambdas) $(LAMBDA_TEST_DIRS);
 
 # Group: Deployment
-build_deploy: ## Build a Lambda zip into dist/lambda/<FUNCTION>.zip (FUNCTION=kafka-alerts)
+build_deploy: ## Build a Lambda zip into dist/lambda/<FUNCTION>.zip (FUNCTION=ingest-kafka)
 	@if [ -z "$(filter $(FUNCTION),$(LAMBDA_FUNCTIONS))" ]; then \
 		echo "Invalid FUNCTION: '$(FUNCTION)'. Allowed values are: $(LAMBDA_FUNCTIONS)"; \
 		exit 1; \

@@ -21,10 +21,10 @@ def b64(data: bytes) -> str:
 
 @dataclass
 class FakeLambdaContext:
-    function_name: str = "kafka-alerts"
+    function_name: str = "ingest-kafka"
     memory_limit_in_mb: int = 256
     invoked_function_arn: str = (
-        "arn:aws:lambda:us-east-2:123456789012:function:kafka-alerts"
+        "arn:aws:lambda:us-east-2:123456789012:function:ingest-kafka"
     )
     aws_request_id: str = "request-id"
 
