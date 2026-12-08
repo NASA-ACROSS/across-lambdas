@@ -153,7 +153,7 @@ class TestHandle:
             cast(LambdaContext, FakeLambdaContext()),
         )
 
-        written = [r for r in caplog.records if r.getMessage() == "alert_written"]
+        written = [r for r in caplog.records if r.getMessage() == "message written"]
         assert [(getattr(r, "offset"), getattr(r, "key")) for r in written] == [
             (1, "provider=kafka.gcn.nasa.gov/topic=igwn.gwalert/date=2025-12-02/0-1"),
             (2, "provider=kafka.gcn.nasa.gov/topic=igwn.gwalert/date=2025-12-02/0-2"),
