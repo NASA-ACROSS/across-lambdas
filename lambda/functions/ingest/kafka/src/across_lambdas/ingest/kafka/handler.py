@@ -58,7 +58,7 @@ def write_record(
     s3.put_alert(bucket, key, body, build_metadata(record, bootstrap_servers))
 
     logger.info(
-        "alert_written",
+        "message written",
         topic=record["topic"],
         partition=record["partition"],
         offset=record["offset"],
