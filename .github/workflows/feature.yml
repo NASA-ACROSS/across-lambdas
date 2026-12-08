@@ -14,7 +14,8 @@ permissions:
   pull-requests: write
   contents: read
 jobs:
-  changed_lambdas:
+  find:
+    name: Find Changed Lambdas
     runs-on: ubuntu-latest
     outputs:
       fns: ${{ steps.lambdas.outputs.fns }}
@@ -31,12 +32,12 @@ jobs:
         run: python3 .github/workflows/scripts/python/find_lambda_fns.py >> "$GITHUB_OUTPUT"
 
   do:
-    if: github.event.action != 'closed' && needs.changed_lambdas.outputs.fns != '[]'
-    needs: [changed_lambdas]
+    if: github.event.action != 'closed' && needs.find.outputs.fns != '[]'
+    needs: [find]
     uses: ./.github/workflows/workflow-cd-lambda-preview.yml
     strategy:
       matrix:
-        fn: ${{ fromJson(needs.changed_lambdas.outputs.fns) }}
+        fn: ${{ fromJson(needs.find.outputs.fns) }}
     with:
       function: ${{ matrix.fn }}
       version: ${{ github.event.pull_request.head.sha }}
