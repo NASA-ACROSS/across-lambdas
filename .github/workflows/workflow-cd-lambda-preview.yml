@@ -103,27 +103,6 @@ jobs:
       - name: Install atmos setup
         uses: ./.github/actions/atmos-setup
 
-      - name: Configure AWS credentials for reading the deploy role ARN
-        uses: aws-actions/configure-aws-credentials@v6.0.0
-        with:
-          aws-region: ${{ env.REGION }}
-          role-to-assume: arn:aws:iam::905418122838:role/GitHubActionsRole
-          role-session-name: lambda-read-${{ github.run_id }}-${{ matrix.env }}
-
-      - name: Read deploy role ARN from infrastructure
-        id: role
-        working-directory: across-infrastructure
-        run: |
-          arn=$(atmos terraform output "$ATMOS_COMPONENT" -s "$ATMOS_STACK" github_actions_iam_role_arn | tr -d '"')
-          echo "arn=$arn" >> "$GITHUB_OUTPUT"
-
-      - name: Configure AWS credentials for the function deploy role
-        uses: aws-actions/configure-aws-credentials@v6.0.0
-        with:
-          aws-region: ${{ env.REGION }}
-          role-to-assume: ${{ steps.role.outputs.arn }}
-          role-session-name: lambda-deploy-${{ github.run_id }}-${{ matrix.env }}
-
       - name: Build lambda function, s3 bucket, ssm param values
         id: param-values
         working-directory: across-infrastructure
@@ -135,6 +114,22 @@ jobs:
           echo "lambda_fn=$fn" >> "$GITHUB_OUTPUT"
           echo "artifact_bucket=$bucket" >> "$GITHUB_OUTPUT"
           echo "ssm_path=$path" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve deploy role ARN from atmos config
+        id: role
+        working-directory: across-infrastructure
+        run: |
+          desc=$(atmos describe component "$ATMOS_COMPONENT" -s "$ATMOS_STACK" --format json)
+          account=$(jq -r '.settings.aws_account_id' <<<"$desc")
+          attrs=$(jq -r '.vars.github_actions_iam_role_attributes + ["gha"] | unique | join("-")' <<<"$desc")
+          echo "arn=arn:aws:iam::${account}:role/across-${ATMOS_STACK}-${FUNCTION}-${attrs}" >> "$GITHUB_OUTPUT"
+
+      - name: Configure AWS credentials for the function deploy role
+        uses: aws-actions/configure-aws-credentials@v6.0.0
+        with:
+          aws-region: ${{ env.REGION }}
+          role-to-assume: ${{ steps.role.outputs.arn }}
+          role-session-name: lambda-deploy-${{ github.run_id }}-${{ matrix.env }}
 
       - name: Upload zip
         run: |
