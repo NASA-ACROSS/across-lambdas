@@ -19,6 +19,7 @@ LAMBDA_PYTHON = 3.13
 LAMBDA_PKG_SRC = $(wildcard lambda/*/*/*/src)
 LAMBDA_TEST_DIRS = $(wildcard lambda/*/*/*/tests)
 LAMBDA_BUILD_DIR = dist/lambda/.build-$(FUNCTION)
+LAMBDA_WHEEL_DIR = dist/lambda/.wheel-$(FUNCTION)
 LAMBDA_ZIP = dist/lambda/$(FUNCTION).zip
 LAMBDA_FUNCTIONS = ingest-kafka
 
@@ -157,7 +158,7 @@ build_deploy: ## Build a Lambda zip into dist/lambda/<FUNCTION>.zip (FUNCTION=in
 		echo "Invalid FUNCTION: '$(FUNCTION)'. Allowed values are: $(LAMBDA_FUNCTIONS)"; \
 		exit 1; \
 	fi
-	@rm -rf $(LAMBDA_BUILD_DIR) && mkdir -p $(LAMBDA_BUILD_DIR)
+	@rm -rf $(LAMBDA_BUILD_DIR) $(LAMBDA_WHEEL_DIR) && mkdir -p $(LAMBDA_BUILD_DIR)
 	@uv export --package $(FUNCTION) --frozen --no-dev --no-editable --no-emit-project --quiet | \
 		uv pip install \
 			--no-compile-bytecode \
@@ -168,8 +169,16 @@ build_deploy: ## Build a Lambda zip into dist/lambda/<FUNCTION>.zip (FUNCTION=in
 			--only-binary :all: \
 			--no-binary ingest-kafka-common \
 		-r /dev/stdin
+	@uv build --package $(FUNCTION) --wheel --out-dir $(LAMBDA_WHEEL_DIR) --quiet
+	@uv pip install \
+		--no-deps \
+		--no-compile-bytecode \
+		--no-installer-metadata \
+		--python $(LAMBDA_PYTHON) \
+		--target $(abspath $(LAMBDA_BUILD_DIR)) \
+		$(LAMBDA_WHEEL_DIR)/*.whl
 	@rm -f $(LAMBDA_ZIP) && cd $(LAMBDA_BUILD_DIR) && zip -qrX $(abspath $(LAMBDA_ZIP)) . -x .lock
-	@rm -rf $(LAMBDA_BUILD_DIR)
+	@rm -rf $(LAMBDA_BUILD_DIR) $(LAMBDA_WHEEL_DIR)
 	@echo "Built $(LAMBDA_ZIP)"
 
 # Group: Cleaning
