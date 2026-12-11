@@ -18,6 +18,6 @@ jobs:
       matrix:
         test-target: [unit]
 
-    uses: NASA-ACROSS/github-action-workflows/.github/workflows/workflow-ci-checks.yml@main
+    uses: NASA-ACROSS/github-action-workflows/.github/workflows/workflow-ci-checks.yml@use-updated-py-check
     with:
       runtime: python

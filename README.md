@@ -48,7 +48,7 @@ make lint          # runs pre-commit on all files (ruff and other hooks)
 ### Build a Lambda package
 
 ```sh
-make build_deploy FUNCTION=kafka-alerts   # writes dist/lambda/kafka-alerts.zip
+make build_deploy FUNCTION=ingest-kafka   # writes dist/lambda/ingest-kafka.zip
 ```
 
 ### Adding a new function or shared module

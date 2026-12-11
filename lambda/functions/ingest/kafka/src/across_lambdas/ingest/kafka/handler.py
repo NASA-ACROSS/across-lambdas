@@ -15,7 +15,7 @@ from across_lambdas.common.ingest.kafka import s3
 from aws_lambda_powertools import Logger
 from aws_lambda_powertools.utilities.typing import LambdaContext
 
-logger = Logger(service="kafka-alerts")
+logger = Logger(service="ingest-kafka")
 
 MIN_TIMESTAMP_MS = 946_684_800_000  # 2000-01-01T00:00:00Z
 MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000
@@ -58,7 +58,7 @@ def write_record(
     s3.put_alert(bucket, key, body, build_metadata(record, bootstrap_servers))
 
     logger.info(
-        "alert_written",
+        "message written",
         topic=record["topic"],
         partition=record["partition"],
         offset=record["offset"],

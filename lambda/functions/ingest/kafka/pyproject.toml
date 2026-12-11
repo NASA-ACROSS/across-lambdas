@@ -1,7 +1,7 @@
 [project]
-name = "kafka-alerts"
+name = "ingest-kafka"
 version = "0.0.0"
-description = "Writes GCN Kafka records to the broker alerts bucket."
+description = "Writes Kafka records to the broker alerts bucket."
 requires-python = "==3.13.*"
 dependencies = ["ingest-kafka-common", "aws_lambda_powertools"]
 

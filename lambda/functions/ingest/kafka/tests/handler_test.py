@@ -21,10 +21,10 @@ def b64(data: bytes) -> str:
 
 @dataclass
 class FakeLambdaContext:
-    function_name: str = "kafka-alerts"
+    function_name: str = "ingest-kafka"
     memory_limit_in_mb: int = 256
     invoked_function_arn: str = (
-        "arn:aws:lambda:us-east-2:123456789012:function:kafka-alerts"
+        "arn:aws:lambda:us-east-2:123456789012:function:ingest-kafka"
     )
     aws_request_id: str = "request-id"
 
@@ -153,7 +153,7 @@ class TestHandle:
             cast(LambdaContext, FakeLambdaContext()),
         )
 
-        written = [r for r in caplog.records if r.getMessage() == "alert_written"]
+        written = [r for r in caplog.records if r.getMessage() == "message written"]
         assert [(getattr(r, "offset"), getattr(r, "key")) for r in written] == [
             (1, "provider=kafka.gcn.nasa.gov/topic=igwn.gwalert/date=2025-12-02/0-1"),
             (2, "provider=kafka.gcn.nasa.gov/topic=igwn.gwalert/date=2025-12-02/0-2"),
