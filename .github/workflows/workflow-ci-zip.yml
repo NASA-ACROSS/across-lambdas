@@ -1,0 +1,38 @@
+name: Build and Zip Lambda Artifact
+
+on:
+  workflow_call:
+    inputs:
+      function:
+        description: Lambda short name, used for the atmos lambda/<function> instance (e.g. ingest-kafka)
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          version: "0.8.7"
+
+      - name: Install Python 3.13
+        run: uv python install 3.13
+
+      - name: Build zip
+        run: make build_deploy
+
+      - name: Upload zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lambda-zip-${{ inputs.function }}-${{ github.sha }}
+          path: dist/lambda/${{ inputs.function }}.zip
+          if-no-files-found: error

@@ -2,34 +2,23 @@ version = 1
 revision = 3
 requires-python = "==3.13.*"
 
-[manifest]
-members = [
-    "across-lambdas",
-    "ingest-kafka",
-    "ingest-kafka-common",
-]
-
 [[package]]
-name = "across-lambdas"
+name = "across-lambda-ingest-kafka"
 source = { virtual = "." }
+dependencies = [
+    { name = "aws-lambda-powertools" },
+    { name = "boto3" },
+]
 
 [package.dev-dependencies]
 dev = [
-    { name = "boto3" },
     { name = "boto3-stubs", extra = ["s3"] },
-    { name = "ingest-kafka" },
-    { name = "ingest-kafka-common" },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "ruff" },
-]
-lambda = [
-    { name = "boto3" },
-    { name = "ingest-kafka" },
-    { name = "ingest-kafka-common" },
 ]
 lint = [
     { name = "pre-commit" },
@@ -46,24 +35,20 @@ types = [
 ]
 
 [package.metadata]
+requires-dist = [
+    { name = "aws-lambda-powertools", specifier = ">=3.41.0" },
+    { name = "boto3" },
+]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "boto3" },
     { name = "boto3-stubs", extras = ["s3"] },
-    { name = "ingest-kafka", editable = "lambda/functions/ingest/kafka" },
-    { name = "ingest-kafka-common", editable = "lambda/common/ingest/kafka" },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-asyncio", specifier = ">=1.4.0" },
     { name = "pytest-cov" },
     { name = "ruff", specifier = ">=0.17.2" },
-]
-lambda = [
-    { name = "boto3" },
-    { name = "ingest-kafka", editable = "lambda/functions/ingest/kafka" },
-    { name = "ingest-kafka-common", editable = "lambda/common/ingest/kafka" },
 ]
 lint = [
     { name = "pre-commit" },
@@ -125,15 +110,15 @@ wheels = [
 
 [[package]]
 name = "aws-lambda-powertools"
-version = "3.41.0"
+version = "3.42.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jmespath" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e0/f5/596817cd2beeeb42ed5fe3e5a21bcacff2f57eef1a7aafb05b73a0f43247/aws_lambda_powertools-3.41.0.tar.gz", hash = "sha256:d3b899f851eae0e31100d8586a4d232b845e0d9319311ae33e766c77c17952ff", size = 845911, upload-time = "2026-11-18T12:13:20.1Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bf/37/cc600376bfe7e0a18185b784d61e45022c54a86e3edd4f10620e882a7cee/aws_lambda_powertools-3.42.0.tar.gz", hash = "sha256:0a6d713ffb995d7e89e192f575dbab01c81cf28432c30792efe97a01b459a50c", size = 849119, upload-time = "2026-12-13T21:27:28.161Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/87/45/519d0eb86c3f2aa586c68cbefe6765b19bdd51573936f91df4d86ec0edf5/aws_lambda_powertools-3.41.0-py3-none-any.whl", hash = "sha256:1a3a2cef8a7e6e4d460d48a2ed16ae9b0b12bd574697f23d03d14119951d8deb", size = 1023021, upload-time = "2026-11-18T12:13:18.294Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/5a/de453cf88374cb1a76833161787099b767b65fd228343ec3b8f6e432011c/aws_lambda_powertools-3.42.0-py3-none-any.whl", hash = "sha256:63ed2e152a2aa33a9e5aadc086ae9cd6845d26d961d27a20495d87e2d294b393", size = 1026441, upload-time = "2026-12-13T21:27:26.09Z" },
 ]
 
 [[package]]
@@ -263,32 +248,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/53/35/d70c0006c7cee6599
 wheels = [
     { url = "https://files.pythonhosted.org/packages/fa/70/fffc9613501877c0a10a1ef73a165e6ded3e53f6e7502227fef56d973933/identify-2.6.20-py2.py3-none-any.whl", hash = "sha256:6a16b69b93187244e0548cbfd25b3e4a6f9a7a2ad784625c3bec2b8d27b81aaa", size = 99506, upload-time = "2026-09-26T20:29:06.054Z" },
 ]
-
-[[package]]
-name = "ingest-kafka"
-version = "0.0.0"
-source = { editable = "lambda/functions/ingest/kafka" }
-dependencies = [
-    { name = "aws-lambda-powertools" },
-    { name = "ingest-kafka-common" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aws-lambda-powertools" },
-    { name = "ingest-kafka-common", editable = "lambda/common/ingest/kafka" },
-]
-
-[[package]]
-name = "ingest-kafka-common"
-version = "0.0.0"
-source = { editable = "lambda/common/ingest/kafka" }
-dependencies = [
-    { name = "aws-lambda-powertools" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "aws-lambda-powertools", specifier = ">=3" }]
 
 [[package]]
 name = "iniconfig"

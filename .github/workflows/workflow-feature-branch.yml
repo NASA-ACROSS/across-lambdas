@@ -1,0 +1,31 @@
+name: Feature Branch Workflow
+
+on:
+  workflow_call:
+    inputs:
+      function:
+        description: Lambda short name, used as the make FUNCTION and the atmos lambda/<function> instance (e.g. ingest-kafka)
+        required: true
+        type: string
+    secrets:
+      infra-read-token:
+        description: infrastructure repo GH PAT with read access.
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/workflow-ci-zip.yml
+    with:
+      function: ${{ inputs.function }}
+
+  cd:
+    needs: ci
+    uses: ./.github/workflows/workflow-cd-lambda-preview.yml
+    with:
+      function: ${{ inputs.function }}
+    secrets:
+      infra-read-token: ${{ secrets.infra-read-token }}

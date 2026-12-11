@@ -14,33 +14,10 @@ permissions:
   pull-requests: write
   contents: read
 jobs:
-  find:
-    name: Find Changed Lambdas
-    runs-on: ubuntu-latest
-    outputs:
-      fns: ${{ steps.lambdas.outputs.fns }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Find lambdas with code changes
-        id: lambdas
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: python3 .github/workflows/scripts/python/find_lambda_fns.py >> "$GITHUB_OUTPUT"
-
   do:
-    if: github.event.action != 'closed' && needs.find.outputs.fns != '[]'
-    needs: [find]
-    uses: ./.github/workflows/workflow-cd-lambda-preview.yml
-    strategy:
-      matrix:
-        fn: ${{ fromJson(needs.find.outputs.fns) }}
+    if: github.event.action != 'closed'
+    uses: ./.github/workflows/workflow-feature-branch.yml
     with:
-      function: ${{ matrix.fn }}
-      version: ${{ github.event.pull_request.head.sha }}
-      ref: ${{ github.event.pull_request.head.sha }}
+      function: ingest-kafka
     secrets:
       infra-read-token: ${{ secrets.PRIVATE_CONFIG_READ_ACCESS }}

@@ -14,14 +14,11 @@ REQ_TXT = $(REQ_DIR)/$(BUILD_ENV).txt
 UV_INSTALL_SCRIPT = https://astral.sh/uv/install.sh
 
 # Lambda
-LAMBDA_SRC = lambda/functions
+FUNCTION ?= ingest-kafka
 LAMBDA_PYTHON = 3.13
-LAMBDA_PKG_SRC = $(wildcard lambda/*/*/*/src)
-LAMBDA_TEST_DIRS = $(wildcard lambda/*/*/*/tests)
+LAMBDA_PKG = across_lambda_ingest_kafka
 LAMBDA_BUILD_DIR = dist/lambda/.build-$(FUNCTION)
-LAMBDA_WHEEL_DIR = dist/lambda/.wheel-$(FUNCTION)
 LAMBDA_ZIP = dist/lambda/$(FUNCTION).zip
-LAMBDA_FUNCTIONS = ingest-kafka
 
 # Detect installed tools
 IS_UV_INSTALLED := $(shell command -v uv || echo "")
@@ -144,25 +141,18 @@ install_deps: ### Install dependencies
 
 # Group: Testing
 test: ## Run automated tests
-	@$(VENV_BIN)/pytest --cov=across_lambdas;
+	@$(VENV_BIN)/pytest --cov=$(LAMBDA_PKG) tests;
 
 lint: ## Run linting
 	@$(VENV_BIN)/pre-commit run --all-files;
 
 types: ## Run type checks
-	@MYPYPATH=$$(echo $(LAMBDA_PKG_SRC) | tr ' ' ':') $(VENV_BIN)/mypy --explicit-package-bases $(LAMBDA_PKG_SRC:%=%/across_lambdas) $(LAMBDA_TEST_DIRS);
+	@$(VENV_BIN)/mypy --explicit-package-bases $(LAMBDA_PKG) tests;
 
 # Group: Deployment
-build_deploy: ## Build a Lambda zip into dist/lambda/<FUNCTION>.zip (FUNCTION=ingest-kafka)
-	@if [ -z "$(filter $(FUNCTION),$(LAMBDA_FUNCTIONS))" ]; then \
-		echo "Invalid FUNCTION: '$(FUNCTION)'. Allowed values are: $(LAMBDA_FUNCTIONS)"; \
-		exit 1; \
-	fi
-	@rm -rf $(LAMBDA_BUILD_DIR) $(LAMBDA_WHEEL_DIR) && mkdir -p $(LAMBDA_BUILD_DIR)
-	# Dependencies only: --no-emit-project is required, since the export would otherwise
-	# list the function as a local path, which --only-binary rejects. The function is
-	# built as a wheel and installed below.
-	@uv export --package $(FUNCTION) --frozen --no-dev --no-editable --no-emit-project --quiet | \
+build_deploy: ## Build the Lambda zip into dist/lambda/<FUNCTION>.zip (FUNCTION defaults to ingest-kafka)
+	@rm -rf $(LAMBDA_BUILD_DIR) && mkdir -p $(LAMBDA_BUILD_DIR)
+	@uv export --frozen --no-dev --quiet | \
 		uv pip install \
 			--no-compile-bytecode \
 			--no-installer-metadata \
@@ -170,19 +160,14 @@ build_deploy: ## Build a Lambda zip into dist/lambda/<FUNCTION>.zip (FUNCTION=in
 			--python $(LAMBDA_PYTHON) \
 			--target $(abspath $(LAMBDA_BUILD_DIR)) \
 			--only-binary :all: \
-			--no-binary ingest-kafka-common \
 		-r /dev/stdin
-	@uv build --package $(FUNCTION) --wheel --out-dir $(LAMBDA_WHEEL_DIR) --quiet
-	@uv pip install \
-		--no-deps \
-		--no-compile-bytecode \
-		--no-installer-metadata \
-		--python $(LAMBDA_PYTHON) \
-		--target $(abspath $(LAMBDA_BUILD_DIR)) \
-		$(LAMBDA_WHEEL_DIR)/*.whl
-	@rm -f $(LAMBDA_ZIP) && cd $(LAMBDA_BUILD_DIR) && zip -qrX $(abspath $(LAMBDA_ZIP)) . -x .lock
-	@rm -rf $(LAMBDA_BUILD_DIR) $(LAMBDA_WHEEL_DIR)
+	@cp -R $(LAMBDA_PKG) $(LAMBDA_BUILD_DIR)/
+	@rm -f $(LAMBDA_ZIP) && cd $(LAMBDA_BUILD_DIR) && zip -qrX $(abspath $(LAMBDA_ZIP)) . -x '*__pycache__*'
+	@rm -rf $(LAMBDA_BUILD_DIR)
 	@echo "Built $(LAMBDA_ZIP)"
+
+upload_zip: ## Upload the built Lambda zip to S3
+	@aws s3 cp "$(LAMBDA_ZIP)" "s3://${ARTIFACTS_BUCKET}/${VERSION}" --sse AES256
 
 # Group: Cleaning
 clean: ## Clean virtual env

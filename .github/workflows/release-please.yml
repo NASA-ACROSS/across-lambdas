@@ -1,7 +1,7 @@
 name: Release Please
 on:
   workflow_run:
-    workflows: [ Main ]
+    workflows: [Main]
     types:
       - completed
 
@@ -14,6 +14,7 @@ permissions:
   deployments: write
   pull-requests: write
   contents: read
+  actions: read
 
 jobs:
   release-please:
@@ -22,6 +23,7 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
       version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
     steps:
       - uses: googleapis/release-please-action@v4
         id: release
@@ -30,36 +32,31 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  # `build` and `release` jobs only run when a new release is created, that only happens when a release-please PR is merged, and not on every push to main.
-  build:
-    needs: [ release-please ]
+  # Promotes the zip that the Main run built for the release commit, instead of rebuilding.
+  # These jobs only run when a release is created, which only happens when a
+  # release-please PR is merged, and not on every push to main.
+  release-staging:
+    needs: [release-please]
     if: needs.release-please.outputs.release_created
-    uses: NASA-ACROSS/github-action-workflows/.github/workflows/workflow-ci-dockerized-app-build.yml@main
+    uses: ./.github/workflows/workflow-cd-lambda.yml
     with:
-      organization: "${{ github.event.repository.owner.login }}"
-      repository: "${{ github.event.repository.name }}"
-      image-name: data-ingestion
-      build-args: "BUILD_ENV=deploy"
-    secrets:
-      ecr-region: "${{ secrets.ECR_REGION }}"
-      ecr-iam-role: "${{ secrets.ECR_IAM_ROLE }}"
-      registry: "${{ secrets.ECR_REGISTRY }}"
-      secret-outputs-passphrase: "${{ secrets.GHA_SECRET_OUTPUT_PASSPHRASE }}"
-
-  release:
-    needs: [ release-please, build ]
-    if: needs.release-please.outputs.release_created
-    uses: NASA-ACROSS/github-action-workflows/.github/workflows/ecspresso-release.yml@main
-    with:
-      organization: "${{ github.event.repository.owner.login }}"
+      function: ingest-kafka
+      stage: staging
       version: ${{ needs.release-please.outputs.version }}
-      # ECR repository name used downstream
-      repository: data-ingestion
-      app: data-ingestion
-      enable-migration: false
+      artifact_sha: ${{ needs.release-please.outputs.sha }}
+      artifact_run_id: ${{ github.event.workflow_run.id }}
     secrets:
-      github-private-actions-pat: "${{ secrets.PRIVATE_CONFIG_READ_ACCESS }}"
-      registry: "${{ secrets.ECR_REGISTRY }}"
-      secret-outputs-passphrase: "${{ secrets.GHA_SECRET_OUTPUT_PASSPHRASE }}"
-      ecr-region: "${{ secrets.ECR_REGION }}"
-      ecr-iam-role: "${{ secrets.ECR_IAM_ROLE }}"
+      infra-read-token: ${{ secrets.PRIVATE_CONFIG_READ_ACCESS }}
+
+  release-prod:
+    needs: [release-please, release-staging]
+    if: needs.release-please.outputs.release_created
+    uses: ./.github/workflows/workflow-cd-lambda.yml
+    with:
+      function: ingest-kafka
+      stage: prod
+      version: ${{ needs.release-please.outputs.version }}
+      artifact_sha: ${{ needs.release-please.outputs.sha }}
+      artifact_run_id: ${{ github.event.workflow_run.id }}
+    secrets:
+      infra-read-token: ${{ secrets.PRIVATE_CONFIG_READ_ACCESS }}
