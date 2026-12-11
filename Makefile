@@ -159,6 +159,9 @@ build_deploy: ## Build a Lambda zip into dist/lambda/<FUNCTION>.zip (FUNCTION=in
 		exit 1; \
 	fi
 	@rm -rf $(LAMBDA_BUILD_DIR) $(LAMBDA_WHEEL_DIR) && mkdir -p $(LAMBDA_BUILD_DIR)
+	# Dependencies only: --no-emit-project is required, since the export would otherwise
+	# list the function as a local path, which --only-binary rejects. The function is
+	# built as a wheel and installed below.
 	@uv export --package $(FUNCTION) --frozen --no-dev --no-editable --no-emit-project --quiet | \
 		uv pip install \
 			--no-compile-bytecode \

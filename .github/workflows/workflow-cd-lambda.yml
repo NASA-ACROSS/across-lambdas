@@ -1,0 +1,124 @@
+name: Lambda Deploy
+
+on:
+  workflow_call:
+    inputs:
+      function:
+        description: Lambda short name, used as the make FUNCTION and the atmos lambda/<function> instance (e.g. ingest-kafka)
+        required: true
+        type: string
+      version:
+        description: Version string (release-please version or git SHA); stage-unique and never reused
+        required: true
+        type: string
+      ref:
+        description: Git ref to check out and build
+        required: true
+        type: string
+      open:
+        description: "Pull Request open/close state. Set true if opened"
+        required: false
+        type: boolean
+        default: ${{ github.event.pull_request.state == 'open' }}
+      region:
+        description: AWS region
+        required: false
+        type: string
+        default: us-east-2
+      env:
+        description: Stage/deployment env (dev/staging/prod/etc)
+        required: true
+        type: string
+    secrets:
+      infra-read-token:
+        description: Token with read access to NASA-ACROSS/across-infrastructure
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: lambda-deploy-${{ inputs.env }}-${{ inputs.function }}
+      cancel-in-progress: false
+    env:
+      REGION: ${{ inputs.region }}
+      VERSION: ${{ inputs.version }}
+      FUNCTION: ${{ inputs.function }}
+      ATMOS_COMPONENT: lambda/${{ inputs.function }}
+      ATMOS_STACK: plat-ue2-${{ inputs.env }}
+      ARTIFACTS_BUCKET: lambda-artifacts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          version: "0.8.7"
+
+      - name: Install Python 3.13
+        run: uv python install 3.13
+      - name: Build zip
+        run: make build_deploy FUNCTION=${{ inputs.function }}
+
+      - name: Checkout across-infrastructure
+        uses: actions/checkout@v4
+        with:
+          repository: NASA-ACROSS/across-infrastructure
+          ref: lvk-ingestion-spike
+          token: ${{ secrets.infra-read-token }}
+          path: across-infrastructure
+
+      - name: Install atmos setup
+        uses: ./.github/actions/atmos-setup
+
+      - name: Build lambda function, s3 bucket, ssm param values
+        id: param-values
+        working-directory: across-infrastructure
+        run: |
+          fn=across-${ATMOS_STACK}-${FUNCTION}
+          bucket=across-${ATMOS_STACK}-${ARTIFACTS_BUCKET}/stage/${{inputs.env}}/lambda/${fn}
+          path=/lambda/${fn}/version
+
+          echo "lambda_fn=$fn" >> "$GITHUB_OUTPUT"
+          echo "artifact_bucket=$bucket" >> "$GITHUB_OUTPUT"
+          echo "ssm_path=$path" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve deploy role ARN from atmos config
+        id: role
+        working-directory: across-infrastructure
+        run: |
+          desc=$(atmos describe component "$ATMOS_COMPONENT" -s "$ATMOS_STACK" --format json 2>/dev/null | sed -n '/^{/,$p')
+          account=$(jq -r '.settings.aws_account_id' <<<"$desc")
+          attrs=$(jq -r '.vars.github_actions_iam_role_attributes + ["gha"] | unique | join("-")' <<<"$desc")
+          echo "arn=arn:aws:iam::${account}:role/across-${ATMOS_STACK}-${FUNCTION}-${attrs}" >> "$GITHUB_OUTPUT"
+
+      - name: Configure AWS credentials for the function deploy role
+        uses: aws-actions/configure-aws-credentials@v6.0.0
+        with:
+          aws-region: ${{ env.REGION }}
+          role-to-assume: ${{ steps.role.outputs.arn }}
+          role-session-name: lambda-deploy-${{ github.run_id }}-${{ inputs.env }}
+
+      - name: Upload zip
+        run: |
+          aws s3 cp "dist/lambda/${{ inputs.function }}.zip" \
+            "s3://${{ steps.param-values.outputs.artifact_bucket }}/${VERSION}" \
+            --sse AES256
+
+      - name: Set version parameter
+        run: |
+          aws ssm put-parameter \
+            --overwrite \
+            --type String \
+            --name "${{steps.param-values.outputs.ssm_path}}" \
+            --value "$VERSION"
+
+      - name: Deploy with atmos
+        working-directory: across-infrastructure
+        run: atmos terraform deploy "$ATMOS_COMPONENT" -s "$ATMOS_STACK"
