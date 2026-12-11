@@ -1,4 +1,4 @@
-name: Lambda Deploy
+name: Lambda Deploy // Preview
 
 on:
   workflow_call:
