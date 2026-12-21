@@ -4,10 +4,11 @@ from dataclasses import dataclass
 from typing import cast
 from unittest.mock import MagicMock
 
-import across_lambdas.ingest.kafka.handler as module
 import pytest
-from across_lambdas.common.ingest.kafka import s3
 from aws_lambda_powertools.utilities.typing import LambdaContext
+
+import across_lambda_ingest_kafka.handler as module
+from across_lambda_ingest_kafka import s3
 
 BUCKET = "test-broker-alerts"
 NOW_MS = 1_764_892_800_000  # 2025-12-05T00:00:00Z

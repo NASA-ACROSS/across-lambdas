@@ -1,7 +1,7 @@
 name: Main
 on:
   push:
-    branches: [ main ]
+    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,17 +15,8 @@ permissions:
 
 jobs:
   do:
-    uses: NASA-ACROSS/github-action-workflows/.github/workflows/ecspresso-main-branch.yml@main
+    uses: ./.github/workflows/workflow-main-branch.yml
     with:
-      organization: "${{ github.event.repository.owner.login }}"
-      repository: "${{ github.event.repository.name }}"
-      enable-migration: false
-      image-name: data-ingestion
-      app: data-ingestion
+      function: ingest-kafka
     secrets:
-      github-private-actions-pat: "${{ secrets.PRIVATE_CONFIG_READ_ACCESS }}"
-      registry: "${{ secrets.ECR_REGISTRY }}"
-      secret-outputs-passphrase: "${{ secrets.GHA_SECRET_OUTPUT_PASSPHRASE }}"
-      ecr-region: "${{ secrets.ECR_REGION }}"
-      ecr-iam-role: "${{ secrets.ECR_IAM_ROLE }}"
-      release-please-token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+      infra-read-token: ${{ secrets.PRIVATE_CONFIG_READ_ACCESS }}

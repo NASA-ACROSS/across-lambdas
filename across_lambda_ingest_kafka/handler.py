@@ -11,9 +11,10 @@ import time
 from datetime import UTC, date, datetime
 from typing import Any
 
-from across_lambdas.common.ingest.kafka import s3
 from aws_lambda_powertools import Logger
 from aws_lambda_powertools.utilities.typing import LambdaContext
+
+from . import s3
 
 logger = Logger(service="ingest-kafka")
 
